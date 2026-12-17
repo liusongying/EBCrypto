@@ -14,11 +14,16 @@ Deployment changes in this fork:
   cross-origin isolation headers required by multithreaded WASM.
 - Added `.vercelignore` so local launchers, MCP/bridge code, documentation
   images, and development tools are not published as website assets.
-- Changed the Service Worker install step to precache only the application
-  shell. Algorithm modules and heavy assets are cached after use, and the
-  existing optional offline packs remain available for explicit installation.
-  This avoids downloading roughly 23 MiB and making about 1,120 requests for
-  every first-time visitor.
+- Changed the Service Worker install step to precache the application shell
+  plus the one-key decoder's static module closure (about 4 MiB), instead of
+  the complete upstream core precache. Other algorithm modules and heavy
+  assets are cached after use, and the existing optional offline packs remain
+  available for explicit installation. This avoids downloading roughly
+  23 MiB and making about 1,120 requests for every first-time visitor while
+  keeping the homepage's main feature fast on first use.
+- Added parallel cache warming in the one-key decoder Worker before its
+  ordered module imports, preserving the upstream registration and detect
+  patch order.
 
 The browser toolbox itself is upstream EBCrypto. Features that require a
 local bridge, local MCP service, or other programs on the visitor's computer

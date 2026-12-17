@@ -75,11 +75,42 @@ async function ensureMagicOps(ids) {
   for (const id of ids) await ensureMagicOpLoaded(id);
 }
 
+// Deployment change for this fork: warm the HTTP/Service Worker cache for the
+// candidate modules in parallel before the ordered imports below. Import
+// order is unchanged (detect patch timing and candidate order stay identical),
+// but first use no longer pays one network round-trip per module in series.
+async function prefetchMagicFiles() {
+  const files = [...new Set(
+    [...MAGIC_OPS_P1, ...MAGIC_OPS_P2, ...MAGIC_OPS_P3]
+      .map((id) => OP_FILE_MAP[id])
+      .filter(Boolean),
+  )];
+  const urls = files.map((file) => new URL("../" + file.slice(2), import.meta.url).href);
+  urls.push(
+    new URL("../detectExt.js", import.meta.url).href,
+    new URL("../detectExt2.js", import.meta.url).href,
+    new URL("../detectExt3.js", import.meta.url).href,
+    new URL("../detectSupplement.js", import.meta.url).href,
+  );
+  let cursor = 0;
+  const worker = async () => {
+    while (cursor < urls.length) {
+      const url = urls[cursor++];
+      try {
+        const response = await fetch(url);
+        if (response && response.body) await response.blob();
+      } catch { /* The ordered import below surfaces any real load failure. */ }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(16, urls.length) }, worker));
+}
+
 // 首次 run 惰载全部候选 op；缓存 Promise，后续 run 零成本。
 let _magicReady = null;
 function ensureMagicRegistry() {
   if (!_magicReady) {
     _magicReady = (async () => {
+      await prefetchMagicFiles();
       await ensureMagicOps(MAGIC_OPS_P1);
       await import("../detectExt.js");
       await import("../detectExt2.js");
