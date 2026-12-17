@@ -1,4 +1,4 @@
-// BUILD-STAMP: 7f74247a76d3be00
+// BUILD-STAMP: 7f74247a76d3be00-liusongying-vercel-1
 importScripts("./sw-assets.js", "./sw-packs.js");
 
 // The asset generator synchronizes BUILD-STAMP with the resource revision.
@@ -7,6 +7,19 @@ const APP_VERSION = "0.1.16";
 const CACHE_PREFIX = "ebctf-shell-";
 const CACHE_NAME = `${CACHE_PREFIX}${APP_VERSION}-${self.__EBCTF_ASSET_REV}`;
 const ASSETS = self.__EBCTF_ASSETS;
+// Deployment change for this fork: install only the application shell.
+// The full asset list remains the runtime-cache allowlist below, so modules
+// and data are cached after they are actually used instead of forcing every
+// first-time visitor to download the complete core precache.
+const PRECACHE_ASSETS = ASSETS.filter((asset) => (
+  asset === "./"
+  || asset === "./index.html"
+  || asset === "./manifest.json"
+  || asset === "./public/icons/app-icon-192.png"
+  || asset === "./src/main.js"
+  || asset === "./src/ui/continuousCornersRuntime.js"
+  || /^.\/src\/ui\/[^/]+\.css$/.test(asset)
+));
 const BATCH_SIZE = 32;
 const ASSET_SET = new Set(ASSETS);
 
@@ -295,8 +308,8 @@ async function precacheAll() {
       }
     }
   } catch { /* 旧缓存不可读则退化为全量下载 */ }
-  for (let i = 0; i < ASSETS.length; i += BATCH_SIZE) {
-    const batch = ASSETS.slice(i, i + BATCH_SIZE);
+  for (let i = 0; i < PRECACHE_ASSETS.length; i += BATCH_SIZE) {
+    const batch = PRECACHE_ASSETS.slice(i, i + BATCH_SIZE);
     await Promise.all(batch.map(async (url) => {
       const request = new Request(url, { cache: "reload" });
       let response = null;

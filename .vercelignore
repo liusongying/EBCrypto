@@ -1,0 +1,20 @@
+# Deployment-only exclusions for the Vercel static site.
+# The full upstream source remains in this fork; these paths are not needed
+# by the browser runtime and should not be published as static assets.
+.git
+.github
+docs
+tools
+mapp
+mcp
+bin
+skills
+*.py
+Start-Windows.exe
+Start-macOS.command
+Start-Linux.sh
+GenericStart.py
+HenglieICO.png
+CHANGELOG.md
+CONTRIBUTING.md
+README_EN.md
